@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Account search · BA Compass</title>
+<meta name="description" content="BA Compass: New Jersey school business administrator resources, deadlines and tools in one place.">
+<meta name="theme-color" content="#1b2f4b">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/app.css">
+<script>(function(){var t;try{t=localStorage.getItem('bac-theme')}catch(e){}if(!t)t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.setAttribute('data-theme',t)})();</script>
+<script src="assets/app.js" defer></script>
+</head>
+<body data-page="accounts">
+<header class="top"><div class="top-in"><a class="back" href="index.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Campus</a><a class="iconbtn" href="calendar.html" aria-label="Full calendar" title="Full calendar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></a><button class="iconbtn" id="theme" type="button" aria-label="Switch color mode"></button></div></header>
+<main>
+<div class="hero"><span class="kicker">Business Office tool</span><h1>Account search</h1><p class="small" style="margin:6px 0 0">From NJDOE's Uniform Minimum Chart of Accounts, 2026-27 edition (issued June 2026).</p></div>
+<div class="search"><label class="sr" for="aq">Search accounts</label><div class="search-box"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><input id="aq" type="search" placeholder="Copier, legal services, 11-000-262…" autocomplete="off"></div></div>
+<label class="check"><input type="checkbox" id="all"> Also show lines for county special services, vocational and private special education schools</label>
+<section class="card pad" aria-labelledby="ah"><div class="row-head"><h2 id="ah">Accounts</h2><span class="small" id="acount" aria-live="polite"></span></div><div id="alist"></div></section>
+<p class="small">Always check the full chart of accounts on NJDOE's site before you code a new line: <a href="https://www.nj.gov/education/finance/fp/af/coa/" target="_blank" rel="noopener">NJDOE chart of accounts</a>.</p>
+</main>
+<footer>BA Compass is built by a New Jersey school business administrator for colleagues. It is not an official NJDOE or NJASBO site. Always confirm details with the source document. Sources reviewed December 2026.</footer>
+</body>
+</html>

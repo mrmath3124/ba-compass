@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BA Compass</title>
+<meta name="description" content="BA Compass: New Jersey school business administrator resources, deadlines and tools in one place.">
+<meta name="theme-color" content="#1b2f4b">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/app.css">
+<script>(function(){var t;try{t=localStorage.getItem('bac-theme')}catch(e){}if(!t)t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.setAttribute('data-theme',t)})();</script>
+<script src="assets/app.js" defer></script>
+</head>
+<body data-page="building">
+<header class="top"><div class="top-in"><a class="back" href="index.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Campus</a><a class="iconbtn" href="calendar.html" aria-label="Full calendar" title="Full calendar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></a><button class="iconbtn" id="theme" type="button" aria-label="Switch color mode"></button></div></header>
+<main>
+<div class="band" id="band"></div>
+<div class="tabs" role="tablist" aria-label="Building sections">
+<button type="button" role="tab" id="t-use" data-p="use" aria-controls="p-use">Use</button>
+<button type="button" role="tab" id="t-rem" data-p="remember" aria-controls="p-rem">Remember</button>
+<button type="button" role="tab" id="t-sol" data-p="solve" aria-controls="p-sol">Solve</button>
+</div>
+<section class="panel card pad" role="tabpanel" id="p-use" aria-labelledby="t-use">
+<div class="row-head"><h2>Forms, guides and links</h2><span class="small" id="use-count"></span></div>
+<label class="sr" for="use-filter">Filter this list</label><input class="filter" id="use-filter" type="search" placeholder="Filter this list" autocomplete="off">
+<div id="use-list"></div>
+</section>
+<section class="panel card pad" role="tabpanel" id="p-rem" aria-labelledby="t-rem" hidden>
+<div class="row-head"><h2>Deadlines</h2><a class="small" href="calendar.html">Full calendar</a></div>
+<div id="rem-list"></div>
+</section>
+<section class="panel card" role="tabpanel" id="p-sol" aria-labelledby="t-sol" hidden>
+<div id="solve-list"></div>
+</section>
+</main>
+<footer>BA Compass is built by a New Jersey school business administrator for colleagues. It is not an official NJDOE or NJASBO site. Always confirm details with the source document. Sources reviewed December 2026.</footer>
+</body>
+</html>
