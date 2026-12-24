@@ -10,7 +10,7 @@ Not an official NJDOE or NJASBO site. Every item links to its original source.
 |---|---|
 | `index.html` | Campus home: swipeable map, building tiles, Coming up, search |
 | `building.html?b=<key>` | A building's Use / Remember / Solve tabs |
-| `accounts.html` | Keyword search of the 2026-27 Uniform Minimum Chart of Accounts |
+| `accounts.html` | Keyword search of the 2026-27 Uniform Minimum Chart of Accounts: account names, then NJDOE's code definitions |
 | `calendar.html` | Every FY27 deadline, filterable by building |
 | `stateaid.html` | State aid estimator (placeholder until the formula is validated) |
 
@@ -24,6 +24,7 @@ Light and dark mode: one button in the header, remembered on the device, applied
 - `calendar.json`: FY27 SBA calendar of tasks, with Homeroom shortcuts where one applies
 - `buildings.json`: building names, colors and Solve cards
 - `coa.json`: 1,678 account lines parsed from the NJDOE chart of accounts PDF
+- `coa-defs.json`: NJDOE's definitions of each function and object code (2026-27 chart of accounts, Section 3), so the account search also finds words like "furniture" that appear only in a definition. Rebuild with `tools/coa_defs.py`.
 - `homeroom.json`: Homeroom application links (users sign in themselves)
 
 `tools/` holds the Python scripts that rebuild these files.
