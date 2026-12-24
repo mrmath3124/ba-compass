@@ -139,6 +139,14 @@ details summary{cursor:pointer;font-weight:600;color:var(--muted);padding:10px 0
 .acct .num{font:600 15px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.02em}
 .acct .ds{grid-column:1/-1;font-size:15px}
 .acct .gp{grid-column:1/-1;font-size:13px;color:var(--muted)}
+.acct .why{grid-column:1/-1;font-size:13px;color:var(--muted);margin-top:4px;padding:6px 10px;border-left:3px solid var(--accent);background:var(--accent-soft);border-radius:0 8px 8px 0}
+.acct mark{background:#fde68a;color:inherit;border-radius:2px;padding:0 1px}
+html[data-theme="dark"] .acct mark{background:#854d0e}
+.acct .defs{grid-column:1/-1;font-size:13px;color:var(--muted);margin-top:4px}
+.acct .defs summary{cursor:pointer;color:var(--link);font-weight:600;min-height:32px;display:flex;align-items:center}
+.acct .defs p{margin:6px 0}
+.acct-div{margin:14px 0 4px;padding-top:12px;border-top:2px solid var(--line2);font-size:13px;font-weight:600;color:var(--muted)}
+.acct-div + .acct{border-top:0}
 .copy{border:1px solid var(--line2);background:var(--card);color:var(--ink);border-radius:14px;height:30px;padding:0 10px;font:600 12.5px Inter,sans-serif;cursor:pointer}
 .check{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--muted);min-height:44px}
 .check input{width:20px;height:20px}

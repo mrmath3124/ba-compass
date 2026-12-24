@@ -206,24 +206,84 @@
   }
 
   // ---------- chart of accounts ----------
+  // Searches each account's name and number first, then NJDOE's written definitions of its
+  // object code (e.g. 731 Instructional Equipment) and function code (e.g. 262), so a word like
+  // "furniture" finds the equipment lines even though no account name says "furniture".
   async function accounts() {
-    const coa = await load('coa');
+    const [coa, defs] = await Promise.all([load('coa'), load('coa-defs').catch(() => ({ f: {}, o: {} }))]);
     const input = $('#aq'), all = $('#all'), out = $('#alist'), count = $('#acount');
     const q0 = new URLSearchParams(location.search).get('q');
     if (q0) input.value = q0;
+    const codeKeys = (code, table) => [code, code.slice(0, 2) + '0', code[0] + '00'].filter((k, i, a) => table[k] && a.indexOf(k) === i);
+    const label = t => t.split('. ')[0];
+    // Build each account's search text once.
+    coa.forEach(c => {
+      const p = c.a.split('-');
+      c._t = (c.a + ' ' + c.d + ' ' + c.g).toLowerCase();
+      c._o = p[3] ? codeKeys(p[3], defs.o).slice(0, 1) : [];
+      c._f = p[2] ? codeKeys(p[2], defs.f).slice(0, 2) : [];
+    });
+    const lower = {};
+    const low = (tbl, k) => (lower[tbl + k] || (lower[tbl + k] = defs[tbl][k].toLowerCase()));
+    const stem = w => (w.length > 4 && /[^s]s$/.test(w) ? w.slice(0, -1) : w);
+    // Account names and numbers match any part of a word (handy while typing); NJDOE's long
+    // definitions match whole words only, plus plurals, so "chair" does not find "chairperson".
+    const rx = {};
+    const wordRx = w => rx[w] || (rx[w] = new RegExp('(^|[^a-z0-9])' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(s|es)?(?![a-z0-9])'));
+    const has = (text, w) => wordRx(w).test(text);
+    const hl = (text, words) => {
+      let h = esc(text);
+      words.forEach(w => { if (w.length > 1) h = h.replace(new RegExp('(' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'gi'), '<mark>$1</mark>'); });
+      return h;
+    };
+    const snippet = (text, words) => {
+      const t = text.toLowerCase();
+      let i = -1;
+      for (const w of words) { i = t.indexOf(w); if (i >= 0) break; }
+      if (i < 0) return '';
+      let a = Math.max(0, t.lastIndexOf('. ', i) + 2);
+      if (i - a > 140) a = t.indexOf(' ', i - 120) + 1;
+      let b = t.indexOf('. ', i); b = b < 0 ? text.length : b + 1;
+      if (b - i > 180) b = t.indexOf(' ', i + 160);
+      return (a > 0 ? '…' : '') + hl(text.slice(a, b), words) + (b < text.length ? ' …' : '');
+    };
     const draw = () => {
       const q = input.value.trim().toLowerCase();
       const pool = all.checked ? coa : coa.filter(c => c.r);
-      if (q.length < 2) { out.innerHTML = '<p class="empty">Type a word like <em>copier</em>, <em>legal</em> or <em>natural gas</em>, or part of a number like <em>11-000-262</em>.</p>'; count.textContent = ''; return; }
-      const words = q.split(/\s+/);
-      const hits = pool.filter(c => { const s = (c.a + ' ' + c.d + ' ' + c.g).toLowerCase(); return words.every(w => s.includes(w)); });
-      count.textContent = hits.length + ' match' + (hits.length === 1 ? '' : 'es') + (hits.length > 150 ? ', showing the first 150' : '');
-      out.innerHTML = hits.length ? hits.slice(0, 150).map(c => '<div class="acct"><span class="num">' + esc(c.a) + '</span><button class="copy" type="button" data-a="' + esc(c.a) + '">Copy</button>' +
-        '<span class="ds">' + esc(c.d) + '</span><span class="gp">' + esc(c.g) + (c.l ? ' · Budget line ' + esc(c.l) : '') + '</span></div>').join('')
-        : '<p class="empty">No account matches. Try a shorter word' + (all.checked ? '.' : ', or include all district types.') + '</p>';
+      if (q.length < 2) { out.innerHTML = '<p class="empty">Type a word like <em>furniture</em>, <em>legal</em> or <em>natural gas</em>, or part of a number like <em>11-000-262</em>. Searches account names and NJDOE\'s definitions.</p>'; count.textContent = ''; return; }
+      const words = q.split(/\s+/).map(stem);
+      const hits = [];
+      pool.forEach(c => {
+        // Where does each word appear? 0 = account name/number, 1 = object definition, 2 = function definition
+        let tier = 0, why = null, inName = 0;
+        for (const w of words) {
+          if (c._t.includes(w)) { inName++; continue; }
+          const o = c._o.find(k => has(low('o', k), w));
+          if (o) { tier = Math.max(tier, 1); why = why || { t: 'o', k: o }; continue; }
+          const f = c._f.find(k => has(low('f', k), w));
+          if (f) { tier = Math.max(tier, 2); if (!why || why.t !== 'o') why = { t: 'f', k: f }; continue; }
+          return;
+        }
+        hits.push({ c, tier, why, inName });
+      });
+      hits.sort((x, y) => (x.tier === 0) - (y.tier === 0) ? (y.tier === 0) - (x.tier === 0) : (y.inName - x.inName) || (x.tier - y.tier));
+      const byName = hits.filter(h => h.tier === 0).length, byDef = hits.length - byName;
+      count.textContent = hits.length ? (byName + ' by name' + (byDef ? ', ' + byDef + ' by NJDOE definition' : '') + (hits.length > 150 ? ' · showing 150' : '')) : '';
+      let shownDivider = false;
+      out.innerHTML = hits.length ? hits.slice(0, 150).map(({ c, tier, why }) => {
+        let pre = '';
+        if (tier > 0 && !shownDivider) { shownDivider = true; pre = '<p class="acct-div">' + (byName ? 'Also matches NJDOE\'s definition of the account\'s code' : 'No account name has that word. These match NJDOE\'s definition of the account\'s code') + '</p>'; }
+        const defsHTML = c._o.concat([]).map(k => '<p><b>Object ' + k + ' · ' + esc(label(defs.o[k])) + '.</b> ' + hl(defs.o[k].slice(label(defs.o[k]).length + 1).trim(), words) + '</p>').join('') +
+          c._f.map(k => '<p><b>Function ' + k + ' · ' + esc(label(defs.f[k])) + '.</b> ' + hl(defs.f[k].slice(label(defs.f[k]).length + 1).trim(), words) + '</p>').join('');
+        const whyHTML = why ? '<span class="why">Found in ' + (why.t === 'o' ? 'object ' : 'function ') + why.k + ' (' + esc(label(defs[why.t][why.k])) + '): ' + snippet(defs[why.t][why.k], words) + '</span>' : '';
+        return pre + '<div class="acct"><span class="num">' + esc(c.a) + '</span><button class="copy" type="button" data-a="' + esc(c.a) + '">Copy</button>' +
+          '<span class="ds">' + hl(c.d, words) + '</span><span class="gp">' + esc(c.g) + (c.l ? ' · Budget line ' + esc(c.l) : '') + '</span>' + whyHTML +
+          (defsHTML ? '<details class="defs"><summary>NJDOE definitions</summary>' + defsHTML + '</details>' : '') + '</div>';
+      }).join('')
+        : '<p class="empty">Nothing in the account names or NJDOE\'s definitions has that. Try a shorter word' + (all.checked ? '.' : ', or include all district types.') + '</p>';
     };
     let t;
-    input.addEventListener('input', () => { clearTimeout(t); t = setTimeout(draw, 120); });
+    input.addEventListener('input', () => { clearTimeout(t); t = setTimeout(draw, 150); });
     all.addEventListener('change', draw);
     out.addEventListener('click', async e => {
       const b = e.target.closest('.copy'); if (!b) return;
