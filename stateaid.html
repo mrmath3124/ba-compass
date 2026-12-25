@@ -16,19 +16,15 @@
 <body data-page="stateaid">
 <header class="top"><div class="top-in"><a class="back" href="index.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Campus</a><a class="iconbtn" href="calendar.html" aria-label="Full calendar" title="Full calendar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></a><button class="iconbtn" id="theme" type="button" aria-label="Switch color mode"></button></div></header>
 <main>
-<div class="hero"><span class="kicker">Coming next</span><h1>State aid estimator</h1></div>
-<section class="card pad">
-<p style="margin-top:0">Enter six numbers from your ASSA and get an estimate of next year's K-12 formula aid, with the math shown line by line.</p>
-<ol>
-<li>Resident enrollment</li>
-<li>Resident low-income students</li>
-<li>English learners who are low-income</li>
-<li>English learners who are not low-income</li>
-<li>Special education students</li>
-<li>Speech-only students</li>
-</ol>
-<p class="small">Your district's property and income wealth come from public state data, so you won't need to look them up. The formula is being tested against real aid notices before it goes live here.</p>
+<div class="hero"><span class="kicker">Business Office tool</span><h1>State aid estimator</h1><p class="small" style="margin:6px 0 0">Projects your 2027-28 K-12 formula aid under SFRA from numbers you already have: last year's aid notice, your October 2026 ASSA, and one line from the state's equalized valuation table.</p></div>
+<section class="card pad sa-intro">
+<div class="sa-steps" id="sasteps" aria-label="Progress"></div>
+<p class="small" style="margin:10px 0 0">Your entries are saved on this device only. Nothing is sent anywhere.</p>
+<div class="sa-actions"><button type="button" class="sa-btn" id="sasample">Try it with a sample district</button><button type="button" class="sa-btn ghost" id="saclear">Clear my numbers</button></div>
 </section>
+<form id="saform" autocomplete="off" onsubmit="return false"></form>
+<section class="card pad sa-result" id="saresult" aria-live="polite"></section>
+<p class="small">This is an estimate built from NJDOE's published formula and last year's rates. The 2027-28 rates, multipliers and aid limits are not set until the Governor's budget (usually late February), so treat the result as a planning range, not a number to budget to the dollar.</p>
 </main>
 <footer>BA Compass is built by a New Jersey school business administrator for colleagues. It is not an official NJDOE or NJASBO site. Always confirm details with the source document. Sources reviewed December 2026.</footer>
 </body>

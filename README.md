@@ -12,7 +12,7 @@ Not an official NJDOE or NJASBO site. Every item links to its original source.
 | `building.html?b=<key>` | A building's Use / Remember / Solve tabs |
 | `accounts.html` | Keyword search of the 2026-27 Uniform Minimum Chart of Accounts: account names, then NJDOE's code definitions |
 | `calendar.html` | Every FY27 deadline, filterable by building |
-| `stateaid.html` | State aid estimator (placeholder until the formula is validated) |
+| `stateaid.html` | State aid estimator: 2027-28 K-12 aid from the 2026-27 notice, October 2026 ASSA and 2026 equalized valuation, with the math shown |
 
 Building keys: `business`, `law`, `transport`, `buildings`, `grounds`, `risk`, `insurance`, `security`, `technology`, `lounge`.
 
@@ -25,6 +25,7 @@ Light and dark mode: one button in the header, remembered on the device, applied
 - `buildings.json`: building names, colors and Solve cards
 - `coa.json`: 1,678 account lines parsed from the NJDOE chart of accounts PDF
 - `coa-defs.json`: NJDOE's definitions of each function and object code (2026-27 chart of accounts, Section 3), so the account search also finds words like "furniture" that appear only in a definition. Rebuild with `tools/coa_defs.py`.
+- `stateaid.json`: 2026-27 SFRA rates, projected 2027-28 multipliers, default assumptions and a sample district (Belleville, from its public notice and ASSA). Same math as the Elmwood Park State Aid Model sheet; the sample reproduces that sheet to the dollar.
 - `homeroom.json`: Homeroom application links (users sign in themselves)
 
 `tools/` holds the Python scripts that rebuild these files.
