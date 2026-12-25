@@ -1,0 +1,70 @@
+{
+ "year": "2027-28",
+ "updated": "December 2026",
+ "fy27": {
+  "base": 15508,
+  "sped": 24002,
+  "speech": 1465,
+  "secPP": 145,
+  "secLI": 426,
+  "trRegPP": 578.38,
+  "trRegMile": 15.82,
+  "trSpPP": 4031.52,
+  "trSpMile": 7.69
+ },
+ "fy28": {
+  "propMult": 0.012608175794539,
+  "incMult": 0.052940546968328,
+  "multNote": "FY28 multipliers are projected, not published. Property: FY27's 0.013677750 adjusted for the 8.8% growth in the statewide 3-year equalized valuation average (2024-2026 Tables of Equalized Valuations) with 0.3% growth in the statewide local fair share. Income: FY27's 0.055930804 adjusted for about 6% growth in income."
+ },
+ "defaults": {
+  "costGrowth": 3.0,
+  "incGrowth": 4.0,
+  "lfsGrowth": 0.3,
+  "maxInc": 6.0,
+  "maxRed": 3.0
+ },
+ "sample": {
+  "dist": "Belleville (sample)",
+  "gca": 1.0237,
+  "oct26": 4423,
+  "oct25": 4650,
+  "oct24": 4712,
+  "oct23": 4772,
+  "oct22": 4603,
+  "oct21": 4465,
+  "k5": 1956,
+  "m68": 1011,
+  "h912": 1456,
+  "li5": 1158,
+  "li68": 636,
+  "li912": 866,
+  "ll5": 150,
+  "ll68": 55,
+  "ll912": 103,
+  "ln5": 61,
+  "ln68": 19,
+  "ln912": 24,
+  "liTot": 2660,
+  "sped": 908,
+  "speech": 61,
+  "ev24": 4768673736,
+  "ev25": 5263083809,
+  "ev26": 5697768529,
+  "inc22": 1207712077,
+  "inc23": 1286300889,
+  "trR": 672,
+  "trRd": 3.7,
+  "trS": 60,
+  "trSd": 6.3,
+  "prior": 67268777,
+  "pea": 10196213,
+  "sda": 22935,
+  "dsa": 1179324
+ },
+ "links": {
+  "tev": "https://nj.gov/treasury/taxation/pdf/lptval/2026/2026TEV.pdf",
+  "notice": "https://homeroom6.doe.nj.gov/doefs/prj/sanote",
+  "assa": "https://homeroom4.doe.nj.gov/assa28/prelogin.jsp"
+ }
+}
