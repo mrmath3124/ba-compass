@@ -292,6 +292,274 @@
     draw();
   }
 
+  // ---------- state aid estimator ----------
+  // Same math as the "Elmwood Park State Aid Model FY24-FY28" sheet (Belleville FY28 tab):
+  // SFRA adequacy budget minus local fair share, plus special ed, security and transportation
+  // categorical aid, then the +6% / -3% aid limit against last year's K-12 aid.
+  async function stateaid() {
+    const C = await load('stateaid');
+    const KEY = 'bac-stateaid';
+    const SECTIONS = [
+      { id: 'notice', n: 1, t: 'Your 2026-27 state aid notice', src: 'The projected state aid notice NJDOE posted in March 2026', link: [C.links.notice, 'School Aid notices in Homeroom'],
+        groups: [
+          { h: 'District', f: [
+            ['dist', 'District name', 'Optional. Shows on your results.', 'text', false],
+            ['gca', 'Geographic cost adjustment', 'Your county\'s factor, printed on the notice (Bergen 1.0051, Essex 1.0237).', 'dec', true] ] },
+          { h: 'October resident enrollment (page ENR)', note: 'The notice lists six October counts, newest first. Enter the five newest (October 2025 back to October 2021).', f: [
+            ['oct25', 'October 2025', 'Line A on the notice', 'num', true],
+            ['oct24', 'October 2024', 'Line B', 'num', true],
+            ['oct23', 'October 2023', 'Line C', 'num', true],
+            ['oct22', 'October 2022', 'Line D', 'num', true],
+            ['oct21', 'October 2021', 'Line E', 'num', true] ] },
+          { h: 'Wealth (page EQA)', note: 'The notice shows three years of each. Enter the two most recent.', f: [
+            ['ev24', 'Equalized valuation, 2024', 'Middle year on the notice', 'money', true],
+            ['ev25', 'Equalized valuation, 2025', 'Most recent year on the notice', 'money', true],
+            ['inc22', 'District income, 2022', 'Middle year on the notice', 'money', true],
+            ['inc23', 'District income, 2023', 'Most recent year on the notice', 'money', true] ] },
+          { h: 'Transportation (page TRN)', note: 'Held at this year\'s counts.', f: [
+            ['trR', 'Regular pupils eligible', '', 'num', true],
+            ['trRd', 'Regular average distance (miles)', '', 'dec', true],
+            ['trS', 'Special ed pupils eligible', '', 'num', true],
+            ['trSd', 'Special ed average distance (miles)', '', 'dec', true] ] },
+          { h: 'Aid this year', f: [
+            ['prior', '2026-27 K-12 formula aid', 'Total K-12 aid on the notice: equalization + special ed + security + transportation, after the limit. Next year\'s +6% / -3% limit is measured from this.', 'money', true],
+            ['pea', 'Preschool education aid', 'Optional. Held flat.', 'money', false],
+            ['sda', 'SDA debt service assessment', 'Optional. Held flat and subtracted.', 'money', false],
+            ['dsa', 'Debt service aid', 'Optional. Held flat.', 'money', false] ] }
+        ] },
+      { id: 'assa', n: 2, t: 'Your October 15, 2026 ASSA', src: 'The ASSA summary printout (resident counts, not received or sent)', link: [C.links.assa, 'ASSA in Homeroom'],
+        groups: [
+          { h: 'Resident enrollment', f: [
+            ['oct26', 'Total resident enrollment', 'The October count the notice uses: K-12 regular plus special ed. Leave out pre-K.', 'num', true],
+            ['k5', 'K-5 residents', 'K + grades 1-5 + SP ED ELEMENTARY', 'num', true],
+            ['m68', '6-8 residents', 'Grades 6-8 + SP ED MIDDLE', 'num', true],
+            ['h912', '9-12 residents', 'Grades 9-12 + SP ED HIGH', 'num', true] ] },
+          { h: 'Low income (Resident Low INC column)', note: 'This column already includes English learners who are low income.', f: [
+            ['li5', 'K-5 low income', '', 'num', true],
+            ['li68', '6-8 low income', '', 'num', true],
+            ['li912', '9-12 low income', '', 'num', true],
+            ['liTot', 'Total resident low income', 'The total of the column', 'num', true] ] },
+          { h: 'English learners who are low income (RES LIEP LOW INC)', f: [
+            ['ll5', 'K-5', '', 'num', true], ['ll68', '6-8', '', 'num', true], ['ll912', '9-12', '', 'num', true] ] },
+          { h: 'English learners who are not low income (RES LIEP NOT LOW)', f: [
+            ['ln5', 'K-5', '', 'num', true], ['ln68', '6-8', '', 'num', true], ['ln912', '9-12', '', 'num', true] ] },
+          { h: 'Special education', f: [
+            ['sped', 'Special ed residents', 'Special ed resident subtotal', 'num', true],
+            ['speech', 'Speech-only residents', 'Speech only line', 'num', true] ] }
+        ] },
+      { id: 'tax', n: 3, t: 'One number from the state', src: 'NJ Division of Taxation, Table of Equalized Valuations 2026', link: [C.links.tev, 'Open the 2026 table (PDF)'],
+        groups: [ { h: 'Equalized valuation', note: 'Find your municipality (or add up your sending municipalities for a regional district).', f: [
+          ['ev26', 'Equalized valuation, 2026', '', 'money', true] ] } ] },
+      { id: 'assume', n: 4, t: 'Assumptions', src: 'Filled in for you. Change them to try a what-if.', open: false,
+        groups: [ { h: 'For 2027-28', f: [
+          ['costGrowth', 'Cost growth on all per-pupil rates (%)', '2026-27 rates rose 3.6%.', 'pct', true],
+          ['incGrowth', 'Growth in district income, 2023 to 2024 (%)', '2024 income is not published yet.', 'pct', true],
+          ['lfsGrowth', 'Growth in the statewide local fair share (%)', 'The state resets its wealth multipliers each year. This is the biggest unknown: higher means less aid. 0.3% repeats last year.', 'pct', true],
+          ['maxInc', 'Maximum aid increase (%)', '2025-26 and 2026-27 both used 6%.', 'pct', true],
+          ['maxRed', 'Maximum aid reduction (%)', '2025-26 and 2026-27 both used 3%.', 'pct', true] ] } ] }
+    ];
+    const FIELDS = {};
+    SECTIONS.forEach(s => s.groups.forEach(g => g.f.forEach(f => { FIELDS[f[0]] = { key: f[0], label: f[1], help: f[2], type: f[3], req: f[4], sec: s.id }; })));
+
+    let vals = {};
+    try { vals = JSON.parse(store.get(KEY) || '{}') || {}; } catch (e) { vals = {}; }
+    Object.keys(C.defaults).forEach(k => { if (vals[k] == null || vals[k] === '') vals[k] = String(C.defaults[k]); });
+    const save = () => store.set(KEY, JSON.stringify(vals));
+    const num = v => { if (v == null) return NaN; const t = String(v).replace(/[$,%\s]/g, ''); return t === '' ? NaN : Number(t); };
+    const money = n => (n < 0 ? '(' : '') + '$' + Math.round(Math.abs(n)).toLocaleString('en-US') + (n < 0 ? ')' : '');
+    const signed = n => (n > 0 ? '+' : n < 0 ? '−' : '') + '$' + Math.round(Math.abs(n)).toLocaleString('en-US');
+    const pct = (n, d = 1) => (n * 100).toFixed(d) + '%';
+    const int = n => Math.round(n).toLocaleString('en-US');
+    const R = Math.round;
+    const show = (k, v) => {
+      const f = FIELDS[k]; const n = num(v);
+      if (v == null || v === '') return '';
+      if (f.type === 'text' || isNaN(n)) return v;
+      if (f.type === 'money') return n.toLocaleString('en-US', { maximumFractionDigits: 0 });
+      if (f.type === 'num') return n.toLocaleString('en-US', { maximumFractionDigits: 1 });
+      return String(n);
+    };
+
+    // ----- render the form -----
+    const form = $('#saform');
+    form.innerHTML = SECTIONS.map(s => '<details class="card sa-sec" id="sec-' + s.id + '"' + (s.open === false ? '' : ' open') + '>' +
+      '<summary><span class="sa-n">' + s.n + '</span><span class="sa-st"><span class="sa-t">' + esc(s.t) + '</span><span class="sa-src">' + esc(s.src) + '</span></span><span class="sa-done" data-sec="' + s.id + '"></span></summary>' +
+      '<div class="sa-body">' + (s.link ? '<a class="lk" href="' + esc(s.link[0]) + '" target="_blank" rel="noopener">' + esc(s.link[1]) + '</a>' : '') +
+      s.groups.map(g => '<fieldset class="sa-g"><legend>' + esc(g.h) + '</legend>' + (g.note ? '<p class="small sa-note">' + esc(g.note) + '</p>' : '') +
+        '<div class="sa-grid' + (g.f.length === 3 ? ' three' : '') + '">' + g.f.map(f => {
+          const k = f[0], t = f[3];
+          const mode = t === 'text' ? 'text' : (t === 'num' || t === 'money') ? 'decimal' : 'decimal';
+          return '<label class="sa-f' + (t === 'text' || f[2].length > 60 ? ' wide' : '') + '" for="f-' + k + '"><span class="sa-l">' + esc(f[1]) + (f[4] ? '' : ' <span class="opt">optional</span>') + '</span>' +
+            '<span class="sa-in' + (t === 'money' ? ' cur' : t === 'pct' ? ' per' : '') + '"><input id="f-' + k + '" name="' + k + '" inputmode="' + mode + '" value="' + esc(show(k, vals[k])) + '"' + (t === 'text' ? '' : ' enterkeyhint="next"') + '></span>' +
+            (f[2] ? '<span class="sa-h">' + esc(f[2].replace(/^Optional\. ?/, '')) + '</span>' : '') + '</label>';
+        }).join('') + '</div></fieldset>').join('') +
+      (s.id === 'assume' ? '<button type="button" class="sa-btn ghost" id="sareset">Put the assumptions back</button>' : '') +
+      '</div></details>').join('');
+
+    // ----- the formula -----
+    function compute(v) {
+      const g = k => num(v[k]);
+      const missing = Object.values(FIELDS).filter(f => f.req && isNaN(g(f.key)));
+      const r = { missing };
+      if (missing.length) return r;
+      const cg = g('costGrowth') / 100, up = x => x * (1 + cg);
+      const gca = g('gca');
+      const rate = { base: R(up(C.fy27.base)), sped: R(up(C.fy27.sped)), speech: R(up(C.fy27.speech)), secPP: R(up(C.fy27.secPP)), secLI: R(up(C.fy27.secLI) * 100) / 100,
+        trRegPP: R(up(C.fy27.trRegPP) * 100) / 100, trRegMile: R(up(C.fy27.trRegMile) * 100) / 100, trSpPP: R(up(C.fy27.trSpPP) * 100) / 100, trSpMile: R(up(C.fy27.trSpMile) * 100) / 100 };
+      const adj = (1 + g('lfsGrowth') / 100) / (1 + C.defaults.lfsGrowth / 100);
+      const propMult = C.fy28.propMult * adj, incMult = C.fy28.incMult * adj;
+      // enrollment growth: newest three Octobers vs the three before, cube root
+      const growth = Math.pow((g('oct26') + g('oct25') + g('oct24')) / (g('oct23') + g('oct22') + g('oct21')), 1 / 3) - 1;
+      const G = x => R(x * (1 + growth));
+      const fte = G(g('oct26'));
+      const Q = [G(g('k5')), G(g('m68')), G(g('h912'))];
+      const T = [G(g('li5') - g('ll5')), G(g('li68') - g('ll68')), G(g('li912') - g('ll912'))];
+      const U = [G(g('ln5')), G(g('ln68')), G(g('ln912'))];
+      const V = [G(g('ll5')), G(g('ll68')), G(g('ll912'))];
+      const conc = R(g('liTot') / g('oct26') * 1e6) / 1e6;
+      const arw = R((conc <= 0.2 ? 0.47 : conc >= 0.6 ? 0.57 : 0.47 + (conc - 0.2) / 0.4 * 0.1) * 1e5) / 1e5;
+      const GW = [1, 1.04, 1.15];
+      const S = R(Q[0]) + R(Q[1] * 1.04) + R(Q[2] * 1.15);
+      const W = GW.reduce((a, w, i) => a + R(T[i] * w * arw), 0);
+      const X = GW.reduce((a, w, i) => a + R(U[i] * w * 0.5), 0);
+      const Y = GW.reduce((a, w, i) => a + R(V[i] * w * (arw + 0.125)), 0);
+      const Z = S + W + X + Y;
+      const sped = G(g('sped')), speech = G(g('speech'));
+      const bg = rate.base * gca;
+      const adeq = { base: R(bg * S), atrisk: R(bg * W), lep: R(bg * X), combo: R(bg * Y), sped: R(rate.sped * gca * sped * 2 / 3), speech: R(rate.speech * gca * speech) };
+      const M = adeq.base + adeq.atrisk + adeq.lep + adeq.combo + adeq.sped + adeq.speech;
+      const inc24 = R(g('inc23') * (1 + g('incGrowth') / 100));
+      const N = R((g('ev24') + g('ev25') + g('ev26')) / 3);
+      const O = R((g('inc22') + g('inc23') + inc24) / 3);
+      const P1 = R(N * propMult / 2), P2 = R(O * incMult / 2), P = P1 + P2;
+      const eq = Math.max(0, M - P);
+      const spedCat = R(rate.sped * gca * sped / 3);
+      const lowCount = T[0] + T[1] + T[2] + V[0] + V[1] + V[2];
+      const secLIused = conc >= 0.4 ? rate.secLI : rate.secLI * conc / 0.4;
+      const security = R((R(rate.secPP * fte) + R(lowCount * secLIused)) * gca);
+      const transport = R(rate.trRegPP * g('trR')) + R(rate.trRegMile * g('trR') * g('trRd')) + R(rate.trSpPP * g('trS')) + R(rate.trSpMile * g('trS') * g('trSd'));
+      const uncapped = eq + spedCat + security + transport;
+      const prior = g('prior'), maxInc = g('maxInc') / 100, maxRed = g('maxRed') / 100;
+      const change = uncapped - prior;
+      const idx = uncapped > 0 ? (change > 0 ? 1 + Math.min(0, prior * maxInc - change) / uncapped : 1 + Math.max(0, -prior * maxRed - change) / uncapped) : 1;
+      const k12 = R(uncapped * idx);
+      const limit = change > prior * maxInc ? 'cap' : change < -prior * maxRed ? 'floor' : 'none';
+      const opt = k => (isNaN(g(k)) ? 0 : g(k));
+      const total = k12 + opt('pea') - opt('sda') + opt('dsa');
+      const priorTotal = prior + opt('pea') - opt('sda') + opt('dsa');
+      Object.assign(r, { rate, gca, propMult, incMult, growth, fte, Q, T, U, V, conc, arw, S, W, X, Y, Z, sped, speech, adeq, M, inc24, N, O, P1, P2, P, eq, spedCat, lowCount, secLIused, security, transport,
+        uncapped, prior, change, idx, k12, limit, total, priorTotal, maxInc, maxRed, ceiling: R(prior * (1 + maxInc)), floor: R(prior * (1 - maxRed)), pea: opt('pea'), sda: opt('sda'), dsa: opt('dsa') });
+      return r;
+    }
+
+    // ----- results -----
+    const steps = $('#sasteps'), out = $('#saresult');
+    function progress(res) {
+      const bySec = {};
+      Object.values(FIELDS).forEach(f => { if (!f.req) return; const b = bySec[f.sec] || (bySec[f.sec] = { n: 0, ok: 0 }); b.n++; if (!isNaN(num(vals[f.key]))) b.ok++; });
+      steps.innerHTML = SECTIONS.map(s => { const b = bySec[s.id] || { n: 0, ok: 0 }; const done = b.ok === b.n;
+        return '<a class="sa-step' + (done ? ' done' : '') + '" href="#sec-' + s.id + '"><span class="sa-n">' + (done ? '✓' : s.n) + '</span><span>' + esc(s.t.replace('Your ', '').replace('One number from the state', 'State table')) + '<br><span class="small">' + b.ok + ' of ' + b.n + '</span></span></a>'; }).join('') +
+        '<a class="sa-step res' + (res.missing.length ? '' : ' done') + '" href="#saresult"><span class="sa-n">$</span><span>Estimate<br><span class="small">' + (res.missing.length ? res.missing.length + ' to go' : 'Ready') + '</span></span></a>';
+      document.querySelectorAll('.sa-done').forEach(el => { const b = bySec[el.dataset.sec] || { n: 0, ok: 0 }; el.textContent = b.ok === b.n ? 'Done' : b.ok + '/' + b.n; el.classList.toggle('ok', b.ok === b.n); });
+    }
+    function line(label, value, sub, cls) { return '<div class="sa-line' + (cls ? ' ' + cls : '') + '"><span>' + label + (sub ? '<span class="small"> ' + sub + '</span>' : '') + '</span><span class="v">' + value + '</span></div>'; }
+    function render() {
+      const r = compute(vals);
+      progress(r);
+      if (r.missing.length) {
+        const next = r.missing.slice(0, 4).map(f => '<a href="#f-' + f.key + '" data-go="' + f.key + '">' + esc(f.label) + '</a>').join(', ');
+        out.innerHTML = '<div class="row-head"><h2>Your 2027-28 estimate</h2></div><p class="empty" style="margin:0">' + r.missing.length + ' more number' + (r.missing.length === 1 ? '' : 's') + ' to go. Next: ' + next + (r.missing.length > 4 ? ' …' : '') + '</p>';
+        return;
+      }
+      const name = vals.dist ? esc(vals.dist) : 'Your district';
+      const chg = r.k12 - r.prior, chgP = r.prior ? chg / r.prior : 0;
+      const lim = r.limit === 'cap' ? '<span class="tag">Capped at +' + pct(r.maxInc, 0) + '</span> The formula says ' + money(r.uncapped) + ', but the cap holds you to ' + money(r.k12) + '.'
+        : r.limit === 'floor' ? '<span class="tag">Held up by the −' + pct(r.maxRed, 0) + ' floor</span> The formula says ' + money(r.uncapped) + ', but the most you can lose is ' + pct(r.maxRed, 0) + '.'
+        : '<span class="tag soft">Within the limits</span> You get the full formula amount.';
+      out.innerHTML =
+        '<div class="row-head"><h2>' + name + ', 2027-28 estimate</h2><button type="button" class="copy" id="sacopy">Copy</button></div>' +
+        '<div class="sa-big"><span class="small">K-12 formula aid</span><span class="amt">' + money(r.k12) + '</span><span class="chg ' + (chg >= 0 ? 'up' : 'down') + '">' + signed(chg) + ' (' + (chgP >= 0 ? '+' : '') + pct(chgP) + ') vs 2026-27</span></div>' +
+        '<p class="sa-lim">' + lim + '</p>' +
+        '<div class="sa-lines">' +
+        line('Equalization aid', money(r.eq), 'adequacy budget minus local fair share') +
+        line('Special education categorical', money(r.spedCat)) +
+        line('Security aid', money(r.security)) +
+        line('Transportation aid', money(r.transport)) +
+        line('Formula aid before the limit', money(r.uncapped), '', 'sum') +
+        line(r.limit === 'cap' ? 'Withheld by the cap' : r.limit === 'floor' ? 'Added by the floor' : 'Limit adjustment', signed(r.k12 - r.uncapped)) +
+        line('K-12 formula aid', money(r.k12), '', 'sum') +
+        (r.pea || r.sda || r.dsa ? line('Preschool education aid', money(r.pea), 'held flat') + line('SDA assessment', money(-r.sda), 'held flat') + line('Debt service aid', money(r.dsa), 'held flat') + line('Total aid', money(r.total), signed(r.total - r.priorTotal) + ' vs 2026-27', 'sum') : '') +
+        '</div>' +
+        '<p class="small" style="margin:10px 0 0">Range the limits allow: ' + money(r.floor) + ' to ' + money(r.ceiling) + '.</p>' +
+        '<details class="sa-math"><summary>Show the math</summary>' +
+        '<h3>Enrollment</h3>' +
+        line('Growth rate', pct(r.growth, 4), 'cube root of (Oct 2024-26 ÷ Oct 2021-23), minus 1') +
+        line('Projected resident enrollment', int(r.fte), 'Oct 2026 × (1 + growth)') +
+        line('Projected K-5 / 6-8 / 9-12', r.Q.map(int).join(' / ')) +
+        line('At-risk only', r.T.map(int).join(' / '), 'low income minus LEP low income, grown') +
+        line('LEP only', r.U.map(int).join(' / ')) +
+        line('LEP and low income', r.V.map(int).join(' / ')) +
+        line('Low-income concentration', pct(r.conc, 4), 'total low income ÷ Oct 2026') +
+        line('At-risk weight', r.arw.toFixed(5), '0.47 at 20% or less, 0.57 at 60% or more') +
+        line('Weighted enrollment', int(r.Z), 'base ' + int(r.S) + ' + at-risk ' + int(r.W) + ' + LEP ' + int(r.X) + ' + LEP & low income ' + int(r.Y)) +
+        line('Special ed / speech used', int(r.sped) + ' / ' + int(r.speech)) +
+        '<h3>2027-28 rates</h3>' +
+        line('Base per pupil', money(r.rate.base), '2026-27 ' + money(C.fy27.base) + ' + ' + num(vals.costGrowth) + '%') +
+        line('Special ed / speech per pupil', money(r.rate.sped) + ' / ' + money(r.rate.speech)) +
+        line('Geographic cost adjustment', r.gca.toFixed(4)) +
+        '<h3>Adequacy budget</h3>' +
+        line('Base', money(r.adeq.base)) + line('At-risk', money(r.adeq.atrisk)) + line('LEP only', money(r.adeq.lep)) + line('LEP and low income', money(r.adeq.combo)) +
+        line('Special ed (2/3 share)', money(r.adeq.sped)) + line('Speech only', money(r.adeq.speech)) + line('Adequacy budget', money(r.M), '', 'sum') +
+        '<h3>Local fair share</h3>' +
+        line('Equalized valuation, 2024-26 average', money(r.N)) +
+        line('District income, 2022-24 average', money(r.O), '2024 estimated at ' + money(r.inc24)) +
+        line('Property multiplier', r.propMult.toFixed(9), 'projected') + line('Income multiplier', r.incMult.toFixed(9), 'projected') +
+        line('Property share', money(r.P1), 'valuation × multiplier ÷ 2') + line('Income share', money(r.P2), 'income × multiplier ÷ 2') +
+        line('Local fair share', money(r.P), '', 'sum') +
+        line('Equalization aid', money(r.eq), 'adequacy minus local fair share, not below zero', 'sum') +
+        '<h3>Categorical aid</h3>' +
+        line('Special ed (1/3 share)', money(r.spedCat)) +
+        line('Security', money(r.security), money(r.rate.secPP) + ' × ' + int(r.fte) + ' + $' + r.secLIused.toFixed(2) + ' × ' + int(r.lowCount) + ' low income, × GCA') +
+        line('Transportation', money(r.transport)) +
+        '<h3>Aid limit</h3>' +
+        line('2026-27 K-12 aid', money(r.prior)) + line('Change before the limit', signed(r.change)) + line('Aid limit index', pct(r.idx, 4)) +
+        '<p class="small">' + esc(C.fy28.multNote) + '</p></details>';
+    }
+
+    function setAll(obj) {
+      vals = Object.assign({}, obj);
+      Object.keys(C.defaults).forEach(k => { if (vals[k] == null || vals[k] === '') vals[k] = String(C.defaults[k]); });
+      Object.keys(FIELDS).forEach(k => { const el = $('#f-' + k); if (el) el.value = show(k, vals[k]); });
+      save(); render();
+    }
+    form.addEventListener('input', e => { const el = e.target; if (!el.name) return; vals[el.name] = el.value; save(); clearTimeout(form._t); form._t = setTimeout(render, 200); });
+    form.addEventListener('focusout', e => { const el = e.target; if (el.name && FIELDS[el.name]) el.value = show(el.name, vals[el.name]); });
+    form.addEventListener('click', e => { if (e.target.id === 'sareset') { Object.keys(C.defaults).forEach(k => { vals[k] = String(C.defaults[k]); const el = $('#f-' + k); if (el) el.value = vals[k]; }); save(); render(); } });
+    $('#sasample').addEventListener('click', () => {
+      const has = Object.keys(FIELDS).some(k => !(k in C.defaults) && vals[k]);
+      if (has && !confirm('Replace your numbers with the sample district?')) return;
+      setAll(C.sample);
+      $('#saresult').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+    $('#saclear').addEventListener('click', () => { if (confirm('Clear every number you entered on this device?')) setAll({}); });
+    out.addEventListener('click', async e => {
+      const go = e.target.closest('[data-go]');
+      if (go) { e.preventDefault(); const el = $('#f-' + go.dataset.go); el.closest('details').open = true; el.focus(); el.scrollIntoView({ block: 'center' }); return; }
+      if (e.target.id === 'sacopy') {
+        const r = compute(vals);
+        const text = (vals.dist || 'District') + ' – 2027-28 state aid estimate (BA Compass)\n' +
+          'K-12 formula aid: ' + money(r.k12) + ' (' + signed(r.k12 - r.prior) + ' vs 2026-27)\n' +
+          'Equalization ' + money(r.eq) + ', special ed ' + money(r.spedCat) + ', security ' + money(r.security) + ', transportation ' + money(r.transport) + '\n' +
+          'Formula aid before the limit: ' + money(r.uncapped) + '\n' +
+          (r.pea || r.sda || r.dsa ? 'Total aid incl. preschool, debt service, less SDA: ' + money(r.total) + '\n' : '') +
+          'Assumes ' + num(vals.costGrowth) + '% rate growth, ' + num(vals.lfsGrowth) + '% statewide local fair share growth, +' + num(vals.maxInc) + '% / -' + num(vals.maxRed) + '% limits.';
+        try { await navigator.clipboard.writeText(text); e.target.textContent = 'Copied'; setTimeout(() => { e.target.textContent = 'Copy'; }, 1400); } catch (err) { e.target.textContent = 'Not allowed'; }
+      }
+    });
+    steps.addEventListener('click', e => { const a = e.target.closest('a'); if (!a) return; const d = document.querySelector(a.getAttribute('href')); if (d && d.tagName === 'DETAILS') d.open = true; });
+    render();
+  }
+
   // ---------- full calendar ----------
   async function calendar() {
     const [buildings, cal] = await Promise.all([load('buildings'), load('calendar')]);
@@ -323,7 +591,7 @@
   document.addEventListener('DOMContentLoaded', () => {
     initTheme();
     const page = document.body.dataset.page;
-    const run = { home, building, accounts, calendar }[page];
+    const run = { home, building, accounts, calendar, stateaid }[page];
     if (run) run().catch(err => {
       console.error(err);
       const m = $('main');
